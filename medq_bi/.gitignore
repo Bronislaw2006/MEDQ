@@ -1,0 +1,9 @@
+local.properties
+# Gradle & Build outputs
+.gradle/
+**/build/
+*.ser
+
+# Local configuration & secrets
+local.properties
+google-services.json

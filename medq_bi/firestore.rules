@@ -1,0 +1,105 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isClinic() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['HOSPITAL', 'ADMIN'];
+    }
+
+    match /users/{uid} {
+      allow create: if isSelf(uid)
+        && request.resource.data.role == 'PATIENT'
+        && request.resource.data.id == uid
+        && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'role', 'id'])
+        && request.resource.data.email is string;
+      allow read: if isSelf(uid) || isClinic();
+      allow update: if isSelf(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['id', 'name', 'email', 'phone', 'address', 'bloodGroup', 'allergies',
+                    'chronicConditions', 'age', 'gender', 'fcmToken']);
+      allow delete: if false;
+    }
+
+    match /appointments/{id} {
+      allow read: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow create: if isClinic() || (signedIn() && request.resource.data.patientId == request.auth.uid);
+      allow update: if isClinic()
+        || (signedIn() && resource.data.patientId == request.auth.uid
+            && request.resource.data.patientId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'date', 'timeSlot'])
+            && (request.resource.data.status == resource.data.status
+                || request.resource.data.status == 'CANCELLED'));
+      allow delete: if isClinic();
+    }
+
+    match /medicines/{id} {
+      allow read: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow create: if isClinic() || (signedIn() && request.resource.data.patientId == request.auth.uid);
+      allow update: if isClinic()
+        || (signedIn() && resource.data.patientId == request.auth.uid
+            && request.resource.data.patientId == request.auth.uid);
+      allow delete: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+    }
+
+    match /medicine_doses/{id} {
+      allow read: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow create: if isClinic() || (signedIn() && request.resource.data.patientId == request.auth.uid);
+      allow update: if isClinic()
+        || (signedIn() && resource.data.patientId == request.auth.uid
+            && request.resource.data.patientId == request.auth.uid);
+      allow delete: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+    }
+
+    match /reports/{id} {
+      allow read: if isClinic() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow create, update: if isClinic();
+      allow delete: if isClinic();
+    }
+
+    match /notifications/{id} {
+      allow read: if isClinic() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isClinic();
+    }
+
+    match /inventory_items/{id} {
+      allow read, write: if isClinic();
+    }
+
+    match /departments/{id} {
+      allow read, write: if isClinic();
+    }
+
+    match /staff_members/{id} {
+      allow read, write: if isClinic();
+    }
+
+    match /diagnostic_centers/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/diagnostic_centers/$(id));
+      allow update, delete: if isClinic();
+    }
+
+    match /diagnostic_tests/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/diagnostic_tests/$(id));
+      allow update, delete: if isClinic();
+    }
+  }
+}

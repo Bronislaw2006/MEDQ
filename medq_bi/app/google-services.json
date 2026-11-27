@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "478940898163",
+    "project_id": "medq-57396",
+    "storage_bucket": "medq-57396.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:478940898163:android:9da58a766c8a0f54d91b06",
+        "android_client_info": {
+          "package_name": "com.medq.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4OPzhCUZVEJFl50HkSFdLvG8FechWwvc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
